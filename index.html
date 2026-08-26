@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pocket Bench - Spark Catch</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .gameboy {
+            width: 400px;
+            background: linear-gradient(145deg, #e8e8e8, #c4c4c4);
+            border-radius: 10px 10px 40px 10px;
+            padding: 30px 20px 40px;
+            box-shadow: 
+                0 20px 60px rgba(0,0,0,0.4),
+                inset 0 2px 4px rgba(255,255,255,0.5),
+                inset 0 -2px 4px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .brand {
+            text-align: left;
+            margin-bottom: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #444;
+            letter-spacing: 1px;
+        }
+
+        .screen-container {
+            background: linear-gradient(145deg, #666, #444);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 
+                inset 0 4px 8px rgba(0,0,0,0.6),
+                inset 0 -2px 4px rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+
+        .screen-label {
+            font-size: 8px;
+            color: #888;
+            text-align: center;
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+        }
+
+        .lcd {
+            width: 100%;
+            height: 280px;
+            background: #9bbc0f;
+            border-radius: 4px;
+            padding: 20px;
+            box-shadow: 
+                inset 0 2px 8px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lcd-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-info {
+            color: #0f380f;
+            font-size: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .game-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 2px;
+            background: #8bac0f;
+            padding: 4px;
+            border-radius: 2px;
+        }
+
+        .cell {
+            background: #9bbc0f;
+            border-radius: 2px;
+            position: relative;
+        }
+
+        .cell.player {
+            background: #306230;
+        }
+
+        .cell.spark {
+            background: #f4d03f;
+            animation: sparkle 0.5s infinite alternate;
+        }
+
+        @keyframes sparkle {
+            from { opacity: 1; }
+            to { opacity: 0.6; }
+        }
+
+        .game-over-screen {
+            display: none;
+            text-align: center;
+            color: #0f380f;
+            font-size: 14px;
+            padding: 20px;
+        }
+
+        .game-over-screen.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        .power-led {
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            width: 8px;
+            height: 8px;
+            background: #ff0000;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(255,0,0,0.8);
+        }
+
+        .power-label {
+            position: absolute;
+            top: 12px;
+            left: 35px;
+            font-size: 7px;
+            color: #666;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding: 0 10px;
+        }
+
+        .dpad-container {
+            width: 120px;
+            height: 120px;
+            position: relative;
+        }
+
+        .dpad {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            background: #2a2a2a;
+            border: none;
+            box-shadow: 
+                0 3px 0 #1a1a1a,
+                inset 0 1px 2px rgba(255,255,255,0.3);
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .dpad-btn:active, .dpad-btn.active {
+            transform: translateY(2px);
+            box-shadow: 
+                0 1px 0 #1a1a1a,
+                inset 0 1px 2px rgba(255,255,255,0.3);
+        }
+
+        .dpad-up, .dpad-down {
+            width: 30px;
+            height: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .dpad-up {
+            top: 0;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .dpad-down {
+            bottom: 0;
+            border-radius: 0 0 4px 4px;
+        }
+
+        .dpad-left, .dpad-right {
+            width: 35px;
+            height: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .dpad-left {
+            left: 0;
+            border-radius: 4px 0 0 4px;
+        }
+
+        .dpad-right {
+            right: 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .dpad-center {
+            width: 30px;
+            height: 30px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1a1a1a;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .ab-buttons {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .round-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #8b1538;
+            border: none;
+            box-shadow: 
+                0 4px 0 #5b0a24,
+                inset 0 2px 4px rgba(255,255,255,0.3);
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            color: rgba(255,255,255,0.3);
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .round-btn:active, .round-btn.active {
+            transform: translateY(3px);
+            box-shadow: 
+                0 1px 0 #5b0a24,
+                inset 0 2px 4px rgba(255,255,255,0.3);
+        }
+
+        .btn-b {
+            transform: translateY(-10px);
+        }
+
+        .btn-b:active, .btn-b.active {
+            transform: translateY(-7px);
+        }
+
+        .start-select {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .small-btn {
+            width: 60px;
+            height: 16px;
+            border-radius: 12px;
+            background: #666;
+            border: none;
+            box-shadow: 
+                0 2px 0 #333,
+                inset 0 1px 2px rgba(255,255,255,0.2);
+            cursor: pointer;
+            font-size: 8px;
+            color: #aaa;
+            font-weight: bold;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .small-btn:active, .small-btn.active {
+            transform: translateY(1px);
+            box-shadow: 
+                0 1px 0 #333,
+                inset 0 1px 2px rgba(255,255,255,0.2);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 9px;
+            color: #555;
+            font-style: italic;
+        }
+
+        .instructions {
+            max-width: 400px;
+            margin: 20px auto;
+            padding: 20px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .instructions h2 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .instructions p {
+            margin: 8px 0;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 500px) {
+            .gameboy {
+                width: 100%;
+                max-width: 360px;
+            }
+            
+            .instructions {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div>
+        <div class="instructions">
+            <h2>🎮 Spark Catch</h2>
+            <p><strong>Goal:</strong> Catch sparks with your probe before they vanish!</p>
+            <p><strong>Keyboard:</strong> Arrow keys or WASD to move, Z/J or X/K for A button, Enter/Shift to start</p>
+            <p><strong>Touch:</strong> Tap the D-pad, A/B, and START buttons on the handheld</p>
+            <p><strong>How to play:</strong> Move your probe (dark square) to a spark (yellow) and press A to catch it. Don't let sparks disappear!</p>
+        </div>
+
+        <div class="gameboy">
+            <div class="power-led"></div>
+            <div class="power-label">● BATTERY</div>
+            
+            <div class="brand">POCKET BENCH</div>
+            
+            <div class="screen-container">
+                <div class="screen-label">DOT MATRIX WITH STEREO SOUND</div>
+                <div class="lcd">
+                    <div class="lcd-content">
+                        <div class="game-info">
+                            <div>SCORE: <span id="score">0</span></div>
+                            <div>LIVES: <span id="lives">3</span></div>
+                        </div>
+                        <div class="game-grid" id="gameGrid"></div>
+                        <div class="game-over-screen" id="gameOver">
+                            <div style="font-size: 20px; margin-bottom: 10px;">GAME OVER</div>
+                            <div>FINAL SCORE: <span id="finalScore">0</span></div>
+                            <div style="margin-top: 15px; font-size: 10px;">Press START to play again</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="dpad-container">
+                    <div class="dpad">
+                        <button class="dpad-btn dpad-up" id="btnUp"></button>
+                        <button class="dpad-btn dpad-down" id="btnDown"></button>
+                        <button class="dpad-btn dpad-left" id="btnLeft"></button>
+                        <button class="dpad-btn dpad-right" id="btnRight"></button>
+                        <div class="dpad-center"></div>
+                    </div>
+                </div>
+
+                <div class="ab-buttons">
+                    <button class="round-btn btn-b" id="btnB">B</button>
+                    <button class="round-btn" id="btnA">A</button>
+                </div>
+            </div>
+
+            <div class="start-select">
+                <button class="small-btn" id="btnSelect">SELECT</button>
+                <button class="small-btn" id="btnStart">START</button>
+            </div>
+
+            <div class="footer">Made with CSS by Evan Parrott</div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        const GRID_SIZE = 8;
+        let gameRunning = false;
+        let score = 0;
+        let lives = 3;
+        let playerPos = { x: 3, y: 3 };
+        let sparks = [];
+        let sparkSpawnTimer = 0;
+        let sparkLifespan = 3000; // 3 seconds before spark despawns
+        let lastTime = 0;
+
+        // DOM elements
+        const gameGrid = document.getElementById('gameGrid');
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const gameOverEl = document.getElementById('gameOver');
+        const finalScoreEl = document.getElementById('finalScore');
+
+        // Create grid cells
+        const cells = [];
+        for (let y = 0; y < GRID_SIZE; y++) {
+            for (let x = 0; x < GRID_SIZE; x++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.x = x;
+                cell.dataset.y = y;
+                gameGrid.appendChild(cell);
+                cells.push(cell);
+            }
+        }
+
+        // Get cell at position
+        function getCell(x, y) {
+            return cells.find(cell => cell.dataset.x == x && cell.dataset.y == y);
+        }
+
+        // Render game state
+        function render() {
+            // Clear all cells
+            cells.forEach(cell => {
+                cell.className = 'cell';
+            });
+
+            // Render player
+            const playerCell = getCell(playerPos.x, playerPos.y);
+            if (playerCell) playerCell.classList.add('player');
+
+            // Render sparks
+            sparks.forEach(spark => {
+                const sparkCell = getCell(spark.x, spark.y);
+                if (sparkCell) sparkCell.classList.add('spark');
+            });
+        }
+
+        // Move player
+        function movePlayer(dx, dy) {
+            if (!gameRunning) return;
+            
+            const newX = Math.max(0, Math.min(GRID_SIZE - 1, playerPos.x + dx));
+            const newY = Math.max(0, Math.min(GRID_SIZE - 1, playerPos.y + dy));
+            
+            playerPos.x = newX;
+            playerPos.y = newY;
+            render();
+        }
+
+        // Spawn a spark
+        function spawnSpark() {
+            let x, y;
+            let attempts = 0;
+            do {
+                x = Math.floor(Math.random() * GRID_SIZE);
+                y = Math.floor(Math.random() * GRID_SIZE);
+                attempts++;
+            } while ((x === playerPos.x && y === playerPos.y || 
+                     sparks.some(s => s.x === x && s.y === y)) && attempts < 20);
+
+            if (attempts < 20) {
+                sparks.push({
+                    x, y,
+                    spawnTime: Date.now()
+                });
+            }
+        }
+
+        // Catch spark with A button
+        function catchSpark() {
+            if (!gameRunning) return;
+
+            const sparkIndex = sparks.findIndex(s => s.x === playerPos.x && s.y === playerPos.y);
+            if (sparkIndex !== -1) {
+                sparks.splice(sparkIndex, 1);
+                score += 10;
+                scoreEl.textContent = score;
+                render();
+            }
+        }
+
+        // Update game logic
+        function update(deltaTime) {
+            if (!gameRunning) return;
+
+            sparkSpawnTimer += deltaTime;
+
+            // Spawn new sparks every 2 seconds
+            if (sparkSpawnTimer > 2000) {
+                spawnSpark();
+                sparkSpawnTimer = 0;
+            }
+
+            // Check for expired sparks
+            const now = Date.now();
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                if (now - sparks[i].spawnTime > sparkLifespan) {
+                    sparks.splice(i, 1);
+                    lives--;
+                    livesEl.textContent = lives;
+
+                    if (lives <= 0) {
+                        endGame();
+                    }
+                }
+            }
+
+            render();
+        }
+
+        // Game loop
+        function gameLoop(timestamp) {
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+
+            update(deltaTime);
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start game
+        function startGame() {
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            sparks = [];
+            sparkSpawnTimer = 0;
+            playerPos = { x: 3, y: 3 };
+
+            scoreEl.textContent = score;
+            livesEl.textContent = lives;
+            gameOverEl.classList.remove('active');
+            gameGrid.style.display = 'grid';
+
+            // Spawn initial spark
+            spawnSpark();
+            render();
+        }
+
+        // End game
+        function endGame() {
+            gameRunning = false;
+            finalScoreEl.textContent = score;
+            gameOverEl.classList.add('active');
+            gameGrid.style.display = 'none';
+        }
+
+        // Button press handlers
+        function handleButtonPress(button) {
+            button.classList.add('active');
+            setTimeout(() => button.classList.remove('active'), 100);
+        }
+
+        // Touch/click controls
+        document.getElementById('btnUp').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleButtonPress(e.target);
+            movePlayer(0, -1);
+        });
+
+        document.getElementById('btnDown').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleButtonPress(e.target);
+            movePlayer(0, 1);
+        });
+
+        document.getElementById('btnLeft').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleButtonPress(e.target);
+            movePlayer(-1, 0);
+        });
+
+        document.getElementById('btnRight').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleButtonPress(e.target);
+            movePlayer(1, 0);
+        });
+
+        document.getElementById('btnA').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleButtonPress(e.target);
+            catchSpark();
+        });
+
+        document.getElementById('btnB').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleButtonPress(e.target);
+        });
+
+        document.getElementById('btnStart').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleButtonPress(e.target);
+            startGame();
+        });
+
+        document.getElementById('btnSelect').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleButtonPress(e.target);
+        });
+
+        // Keyboard controls
+        const keyMap = {
+            'ArrowUp': 'up',
+            'ArrowDown': 'down',
+            'ArrowLeft': 'left',
+            'ArrowRight': 'right',
+            'w': 'up',
+            'W': 'up',
+            's': 'down',
+            'S': 'down',
+            'a': 'left',
+            'A': 'left',
+            'd': 'right',
+            'D': 'right',
+            'z': 'a',
+            'Z': 'a',
+            'j': 'a',
+            'J': 'a',
+            'x': 'b',
+            'X': 'b',
+            'k': 'b',
+            'K': 'b',
+            'Enter': 'start',
+            'Shift': 'select'
+        };
+
+        document.addEventListener('keydown', (e) => {
+            const action = keyMap[e.key];
+            if (!action) return;
+
+            e.preventDefault();
+
+            switch(action) {
+                case 'up':
+                    handleButtonPress(document.getElementById('btnUp'));
+                    movePlayer(0, -1);
+                    break;
+                case 'down':
+                    handleButtonPress(document.getElementById('btnDown'));
+                    movePlayer(0, 1);
+                    break;
+                case 'left':
+                    handleButtonPress(document.getElementById('btnLeft'));
+                    movePlayer(-1, 0);
+                    break;
+                case 'right':
+                    handleButtonPress(document.getElementById('btnRight'));
+                    movePlayer(1, 0);
+                    break;
+                case 'a':
+                    handleButtonPress(document.getElementById('btnA'));
+                    catchSpark();
+                    break;
+                case 'b':
+                    handleButtonPress(document.getElementById('btnB'));
+                    break;
+                case 'start':
+                    handleButtonPress(document.getElementById('btnStart'));
+                    startGame();
+                    break;
+                case 'select':
+                    handleButtonPress(document.getElementById('btnSelect'));
+                    break;
+            }
+        });
+
+        // Initialize
+        render();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
